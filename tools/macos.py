@@ -136,8 +136,6 @@ export SDL_VULKAN_LIBRARY="$here/Frameworks/libvulkan.1.dylib"
 # Two swapchain images, not three: one fewer picture waiting to be shown (in a scripted race the end of the
 # game's frame to the GPU done: 12.5 ms on average and 119 ms at worst with three, 10.9 and 48 with two).
 export PS2HOST_SWAPCHAIN_IMAGES=2
-# The GIF decode on a thread of its own, in front of the GS thread: the same pictures, a little less wall time.
-export PS2HOST_GS_SPLIT=1
 exec "$here/MacOS/{target}" --disc "$disc" --memcard "$data/memcard" --window --gpu --audio \\
     --timeout 315360000 >> "$data/{target}.log" 2>&1
 """
