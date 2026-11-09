@@ -49,6 +49,12 @@ using Clock = std::chrono::steady_clock;
 std::uint64_t Ticks() {
 #if defined(_MSC_VER)
     return __rdtsc();
+#elif defined(__aarch64__)
+    // The generic timer's virtual counter (24 MHz on Apple silicon): a register
+    // read, about 2 ns, where steady_clock::now() takes about 40 ns on a Mac.
+    std::uint64_t counter;
+    asm volatile("mrs %0, cntvct_el0" : "=r"(counter));
+    return counter;
 #else
     return std::uint64_t(Clock::now().time_since_epoch().count());
 #endif

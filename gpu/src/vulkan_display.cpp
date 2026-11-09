@@ -525,6 +525,13 @@ bool VulkanDisplay::CreateSwapchain() {
     sci.surface = surface_;
     sci.minImageCount = std::max(caps.minImageCount, 2u);
     if (caps.maxImageCount) sci.minImageCount = std::min(sci.minImageCount + 1, caps.maxImageCount);
+    // PS2HOST_SWAPCHAIN_IMAGES=n: the images the swapchain holds (each one a
+    // picture that can wait to be shown: fewer, less lag).
+    if (const char* images = std::getenv("PS2HOST_SWAPCHAIN_IMAGES")) {
+        const unsigned wanted = unsigned(std::atoi(images));
+        if (wanted >= 2) sci.minImageCount = std::max(caps.minImageCount, wanted);
+        if (caps.maxImageCount) sci.minImageCount = std::min(sci.minImageCount, caps.maxImageCount);
+    }
     sci.imageFormat = format_;
     sci.imageColorSpace = chosen.colorSpace;
     sci.imageExtent = extent_;

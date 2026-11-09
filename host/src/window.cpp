@@ -267,6 +267,23 @@ void NoteRefreshes(std::uint64_t shown_ns) {
    refresh after done), what a press waits for beyond the game. */
 void NoteGpuDone(std::uint64_t tag, std::uint64_t done_ns) {
     if (done_ns <= tag) return;
+    // PS2HOST_REFRESH_LOG: what the game's frame costs from its end to the GPU
+    // finishing the picture (the EE's blank to done), every 600 pictures - a
+    // floor under the delay from a press to the screen. Needs no refresh timing,
+    // which a Mac's display does not give.
+    static const bool log_done = std::getenv("PS2HOST_REFRESH_LOG") != nullptr;
+    if (log_done) {
+        static double sum = 0, longest = 0;
+        static unsigned n = 0;
+        const double ms = double(done_ns - tag) / 1e6;
+        sum += ms;
+        longest = std::max(longest, ms);
+        if (++n >= 600) {
+            std::fprintf(stderr, "[latency] 600 pictures: end of frame to GPU done %.2f ms (longest %.2f)\n", sum / n, longest);
+            sum = longest = 0;
+            n = 0;
+        }
+    }
     double period = 0;
     u64 anchor = 0;
     if (!WindowRefreshTiming(&period, &anchor) || !(period > 0)) return;

@@ -93,6 +93,32 @@ accounting). What the build can do about it:
   link is slow, then the six scripted runs): the binary is also smaller (50 MB
   against 119 MB with LTO alone).
 
+* **Quality-of-service classes** (`SetHostPriority`, `host/src/threads.cpp`): the
+  host's priorities were `setpriority()` calls with negative nice values, which
+  macOS refuses to a process that is not root, so no thread had any boost. The EE,
+  the GS thread and VIF1's worker are now in the interactive class
+  (`PS2HOST_QOS=0` to compare). Under load (a Mac with Chrome and Docker busy) a
+  real-time scripted race's worst 600 frames went from 58.6 to 59.9 a second.
+* **Cheap section timers** (`profile.cpp`): the host times every section it enters
+  and leaves, hundreds of thousands a frame; off Windows it read
+  `steady_clock` (about 40 ns on a Mac) and now reads the generic timer's counter
+  on arm64 (about 2 ns).
+* **Swapchain images** (`PS2HOST_SWAPCHAIN_IMAGES=2`, set by the app's launcher):
+  one fewer picture waiting to be shown.
+
+Lag: with `PS2HOST_REFRESH_LOG=1` the log gets `[latency]` lines every 600
+pictures: the end of the game's frame to the GPU finishing the picture, which
+needs no refresh timing (a Mac's display gives none, so the older "blank to
+shown" line does not appear). In a scripted race: 12.5 ms on average and 119 ms at
+worst with three swapchain images, 10.9 and 48 with two (one run each, a busy
+Mac: a rough figure). `PS2HOST_VIF1_BEHIND=1` lets VIF1's worker lag the game by
+one frame, not two; it showed no gain on that metric, which starts after the
+frame's end, and is off.
+
+Real-time scripted `race`, windowed and fullscreen, every combination of GS
+split (`PS2HOST_GS_SPLIT=1`), 16:9 and SMAA held 59.8-59.9 frames a second on an
+M1 Max; the three together used 9% more CPU than none.
+
 Measure with `tools/bench.py` (it finds the Mac's program) - and expect noise:
 the same binary took 467 s and 494 s on a busy Mac. Interleave the builds you
 compare, or time CPU rather than wall, and quit what else is running. In one
