@@ -133,6 +133,8 @@ export DYLD_FALLBACK_LIBRARY_PATH="$here/Frameworks"
 export VK_ICD_FILENAMES="$here/Resources/vulkan/icd.d/MoltenVK_icd.json"
 # SDL makes the window's surface: with the loader the instance came from, not MoltenVK itself.
 export SDL_VULKAN_LIBRARY="$here/Frameworks/libvulkan.1.dylib"
+# The GIF decode on a thread of its own, in front of the GS thread: the same pictures, a little less wall time.
+export PS2HOST_GS_SPLIT=1
 exec "$here/MacOS/{target}" --disc "$disc" --memcard "$data/memcard" --window --gpu --audio \\
     --timeout 315360000 >> "$data/{target}.log" 2>&1
 """
