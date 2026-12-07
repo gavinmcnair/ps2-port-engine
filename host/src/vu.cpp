@@ -741,6 +741,8 @@ int Vu::Bench(const std::string& path, int passes, bool fast) {
     std::fclose(in);
     Vu vu(1);
     vu.fast = fast;
+    // PS2HOST_VU_BENCH_INTERPRET: the interpreter alone (a program not compiled).
+    if (std::getenv("PS2HOST_VU_BENCH_INTERPRET")) vu.use_compiled = false;
     vu.on_kick = [](u64, u64) {};
     vu.on_kick_block = [](const u32*, u32) {};
     // PS2HOST_VU_FIND=x,y,z,w (hex words): the run that leaves that quadword
@@ -1020,6 +1022,9 @@ int Vu::Bench(const std::string& path, int passes, bool fast) {
                 " (but MAC and STATUS: %016llX)\n",
                 runs.size(), (unsigned long long)pairs, best * 1000, pairs ? best * 1e9 / double(pairs) : 0.0,
                 (unsigned long long)hash, (unsigned long long)data_hash);
+    std::printf("vu-bench: %.1f%% of pairs compiled, %llu stale entries a pass\n",
+                vu.pairs() ? 100.0 * double(vu.compiled_pairs()) / double(vu.pairs()) : 0.0,
+                (unsigned long long)(vu.compiled_stale() / u64(passes)));
     return 0;
 }
 
@@ -2015,6 +2020,10 @@ bool Vu::RunCompiled(VuRunState& state, u64 limit) {
             }
             if (!program) {
                 ++compiled_stale_;
+                // Reached from compiled code (a jump to a register's address),
+                // nothing else records it: a run's start and the interpreter's
+                // such jumps record themselves.
+                if (g_record && ran) RecordProgram(micro, unit, state.pc);
                 break;
             }
             blocks = &BlockTable(program, micro.size() / 8, fast);
