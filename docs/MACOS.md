@@ -116,6 +116,18 @@ accounting). What the build can do about it:
   the frame rate and lag came out the same; on a busy one most runs with three
   were faster (loads not matched closely).
 
+* **Deferred passes** (`PS2HOST_GPU_DEFER_PASSES=1`, set by the app's launcher):
+  the renderer's path for tile-based GPUs, on by itself only on Android. A
+  headless scripted race on an M1 Max: 94.9 and 94.8 s without, 77.7 and 78.5 s
+  with, the sampled pictures the same. Play showed no faults; no gain in the
+  delay figure could be told from one session.
+
+Finding what is missing or slow, in play: `PS2HOST_VU_MISS_LOG=<file>` collects
+the VU programs run with no compiled code (add them to the game's
+`build/vu_programs.txt` and rebuild; they are the game's microcode, never
+commit them), and `PS2HOST_SLOW_LOG=1` writes a `[slow]` line for each second
+that falls behind.
+
 Lag: with `PS2HOST_REFRESH_LOG=1` the log gets `[latency]` lines every 600
 pictures: the end of the game's frame to the GPU finishing the picture, which
 needs no refresh timing (a Mac's display gives none, so the older "blank to

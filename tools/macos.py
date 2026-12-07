@@ -133,6 +133,8 @@ export DYLD_FALLBACK_LIBRARY_PATH="$here/Frameworks"
 export VK_ICD_FILENAMES="$here/Resources/vulkan/icd.d/MoltenVK_icd.json"
 # SDL makes the window's surface: with the loader the instance came from, not MoltenVK itself.
 export SDL_VULKAN_LIBRARY="$here/Frameworks/libvulkan.1.dylib"
+# Apple's GPUs are tile-based: the renderer's deferred passes (on by itself only on Android).
+export PS2HOST_GPU_DEFER_PASSES=1
 exec "$here/MacOS/{target}" --disc "$disc" --memcard "$data/memcard" --window --gpu --audio \\
     --timeout 315360000 >> "$data/{target}.log" 2>&1
 """
