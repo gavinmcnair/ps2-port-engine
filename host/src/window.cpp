@@ -251,6 +251,9 @@ void NoteRefreshes(std::uint64_t shown_ns) {
     nearest = 1e18;
 }
 
+// TakeGpuDoneDelays's.
+std::atomic<u64> g_done_pictures{0}, g_done_sum_us{0}, g_done_longest_us{0};
+
 /* Each picture's GPU work done (Display::SetGpuDoneObserver), `tag` its
    blank: the lead the locked blanks keep (SetRefreshLead) - the longest
    blank-to-done of the last two seconds, a millisecond and a tenth more,
@@ -267,6 +270,13 @@ void NoteRefreshes(std::uint64_t shown_ns) {
    refresh after done), what a press waits for beyond the game. */
 void NoteGpuDone(std::uint64_t tag, std::uint64_t done_ns) {
     if (done_ns <= tag) return;
+    {
+        const u64 us = (done_ns - tag) / 1000;
+        g_done_pictures.fetch_add(1, std::memory_order_relaxed);
+        g_done_sum_us.fetch_add(us, std::memory_order_relaxed);
+        u64 longest = g_done_longest_us.load(std::memory_order_relaxed);
+        while (us > longest && !g_done_longest_us.compare_exchange_weak(longest, us)) {}
+    }
     // PS2HOST_REFRESH_LOG: what the game's frame costs from its end to the GPU
     // finishing the picture (the EE's blank to done), every 600 pictures - a
     // floor under the delay from a press to the screen. Needs no refresh timing,
@@ -324,6 +334,12 @@ void NoteGpuDone(std::uint64_t tag, std::uint64_t done_ns) {
                  sum / n / 1e6, longest / 1e6, lag_sum / n / 1e6, lead / 1e6);
     sum = longest = lag_sum = 0;
     n = 0;
+}
+
+void TakeGpuDoneDelays(u64* pictures, u64* sum_us, u64* longest_us) {
+    *pictures = g_done_pictures.exchange(0);
+    *sum_us = g_done_sum_us.exchange(0);
+    *longest_us = g_done_longest_us.exchange(0);
 }
 
 bool OpenWindow(const wchar_t* title, int width, int height) {

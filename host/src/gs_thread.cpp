@@ -343,6 +343,7 @@ u64 Value(const u32* at) { return u64(at[0]) | u64(at[1]) << 32; }
    goes in, so the frame after the ones waiting is still made beside the GS
    thread's work. */
 std::atomic<u32> g_gs_frames_out{0};
+std::atomic<u64> g_gs_behind_us{0};       // waited for it (GsBehindMicroseconds)
 std::mutex g_gs_frames_mutex;
 std::condition_variable g_gs_frames_done;
 
@@ -680,6 +681,8 @@ u64 FrameDue(u64 frame) {
     return due;
 }
 
+u64 GsBehindMicroseconds() { return g_gs_behind_us.load(std::memory_order_relaxed); }
+
 u64 GsBusyMicroseconds() { return g_gs_busy_us.load(std::memory_order_relaxed); }
 
 bool GsFrame(u64 frame) {
@@ -710,6 +713,10 @@ bool GsFrame(u64 frame) {
         if (g_gs_frames_out.load() >= limit) {
             g_feed->Flush(true);
             Timed timed(Section::GsWait);
+            struct Waiting {
+                u64 began = ClockNs();
+                ~Waiting() { g_gs_behind_us.fetch_add((ClockNs() - began) / 1000, std::memory_order_relaxed); }
+            } waiting;
             std::unique_lock<std::mutex> lock(g_gs_frames_mutex);
             while (!g_gs_frames_done.wait_for(lock, std::chrono::milliseconds(1),
                                               [&] { return g_gs_frames_out.load() < limit; })) {

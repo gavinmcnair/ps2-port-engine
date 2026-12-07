@@ -4263,6 +4263,11 @@ VulkanGsRenderer::~VulkanGsRenderer() {
 
 std::uint64_t GpuBusyNanoseconds() { return g_gpu_ns.load(); }
 
+SlowTotals ReadSlowTotals() {
+    return {g_wait_ns_total.load(std::memory_order_relaxed), DisplayAcquireNanoseconds(), DisplayPresentNanoseconds(),
+            g_passes, g_draws, g_feedback};
+}
+
 std::string GpuProfileReport() {
     static const char* const kNames[kProfKinds] = {"other", "draws", "swizzle", "image<->linear", "memory copies",
                                                    "feedback copies", "decodes", "uploads", "clears", "DATE",

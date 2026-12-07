@@ -348,6 +348,12 @@ u64 FrameEndedNs(u64 frame);
 u64 FrameDue(u64 frame);
 /* How long the GS thread has worked, in all (microseconds). */
 u64 GsBusyMicroseconds();
+/* How long VIF1's worker (or the EE) has waited for the GS thread to finish a
+   frame (PS2HOST_GS_BEHIND), in all (microseconds). */
+u64 GsBehindMicroseconds();
+/* Pictures finished on the GPU since the last call, their summed and longest
+   time from the end of the game's frame (window.cpp; none headless). */
+void TakeGpuDoneDelays(u64* pictures, u64* sum_us, u64* longest_us);
 /* How long the GPU has worked on what --gpu handed it, in all (microseconds;
    0 without it, or where the GPU keeps no time). */
 u64 GpuBusyMicroseconds();

@@ -54,6 +54,18 @@ namespace ps2gpu {
 
 namespace {
 
+// The slow-moment log's: time spent waiting for a slot and a screen image, and in submit and present.
+std::atomic<std::uint64_t> g_acquire_ns{0}, g_present_ns{0};
+struct SpentIn {
+    std::atomic<std::uint64_t>& total;
+    std::chrono::steady_clock::time_point began = std::chrono::steady_clock::now();
+    ~SpentIn() {
+        total.fetch_add(std::uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                          std::chrono::steady_clock::now() - began).count()),
+                        std::memory_order_relaxed);
+    }
+};
+
 class VulkanDisplay final : public SdlWindowDisplay {
 public:
     ~VulkanDisplay() override;
@@ -685,6 +697,7 @@ bool VulkanDisplay::BeginPresent(std::uint32_t* index, bool* ok) {
     const std::uint64_t limit = bounded_ ? 25'000'000ull : UINT64_MAX;
     const int next = (slot_ + 1) % kInFlight;
     over("swapchain made", t0);
+    const SpentIn waiting{g_acquire_ns};
     t0 = stamp();
     const bool slot_free = vkWaitForFences(device_, 1, &fences_[next], VK_TRUE, limit) != VK_TIMEOUT;
     over("the slot's last submission", t0);
@@ -1598,6 +1611,7 @@ bool VulkanDisplay::Submit(std::uint32_t index) {
     present.pImageIndices = &index;
     VkResult r;
     {
+        const SpentIn presenting_time{g_present_ns};
         std::lock_guard<std::mutex> hold(g_queue_lock);
         if (!Check(vkQueueSubmit(queue_, 1, &submit, fence_), "vkQueueSubmit")) return false;
         r = vkQueuePresentKHR(queue_, &present);
@@ -1817,5 +1831,8 @@ std::unique_ptr<Display> CreateVulkanDisplay(const char* title, int width, int h
     }
     return display;
 }
+
+std::uint64_t DisplayAcquireNanoseconds() { return g_acquire_ns.load(std::memory_order_relaxed); }
+std::uint64_t DisplayPresentNanoseconds() { return g_present_ns.load(std::memory_order_relaxed); }
 
 }  // namespace ps2gpu
