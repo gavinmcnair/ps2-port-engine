@@ -614,7 +614,7 @@ void SlowWatch(u64 frame) {
     std::tm tm{};
     localtime_s(&tm, &clock);
     double load[1] = {0};
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__ANDROID__)      // (bionic has it only from API 29)
     if (getloadavg(load, 1) != 1) load[0] = 0;
 #endif
     char gpu_text[320] = "";
