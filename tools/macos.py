@@ -133,9 +133,6 @@ export DYLD_FALLBACK_LIBRARY_PATH="$here/Frameworks"
 export VK_ICD_FILENAMES="$here/Resources/vulkan/icd.d/MoltenVK_icd.json"
 # SDL makes the window's surface: with the loader the instance came from, not MoltenVK itself.
 export SDL_VULKAN_LIBRARY="$here/Frameworks/libvulkan.1.dylib"
-# Two swapchain images, not three: one fewer picture waiting to be shown (in a scripted race the end of the
-# game's frame to the GPU done: 12.5 ms on average and 119 ms at worst with three, 10.9 and 48 with two).
-export PS2HOST_SWAPCHAIN_IMAGES=2
 exec "$here/MacOS/{target}" --disc "$disc" --memcard "$data/memcard" --window --gpu --audio \\
     --timeout 315360000 >> "$data/{target}.log" 2>&1
 """

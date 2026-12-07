@@ -103,15 +103,23 @@ accounting). What the build can do about it:
   and leaves, hundreds of thousands a frame; off Windows it read
   `steady_clock` (about 40 ns on a Mac) and now reads the generic timer's counter
   on arm64 (about 2 ns).
-* **Swapchain images** (`PS2HOST_SWAPCHAIN_IMAGES=2`, set by the app's launcher):
-  one fewer picture waiting to be shown.
+* **The GS thread held to one frame** (`PS2HOST_GS_BEHIND`, 1 on a Mac, 0 - no
+  bound - elsewhere): VIF1's worker counted a frame done once it had passed its
+  end into the GS thread's 16 MB feed, so a GS thread slower than the worker let
+  the feed fill - about five race frames, each one picture of lag, and 100-370 ms
+  from the end of a frame to the GPU done in play. Now the next frame's end waits
+  until the GS thread has finished the one before.
+* **Swapchain images**: the display's own three (`PS2HOST_SWAPCHAIN_IMAGES=n`
+  for another number). The app's launcher asked for two; with two, MoltenVK's
+  wait for a drawable (`[CAMetalLayer nextDrawable]`, inside the present's
+  `vkQueueSubmit`, on the GS thread) was several times as long. On a quiet Mac
+  the frame rate and lag came out the same; on a busy one most runs with three
+  were faster (loads not matched closely).
 
 Lag: with `PS2HOST_REFRESH_LOG=1` the log gets `[latency]` lines every 600
 pictures: the end of the game's frame to the GPU finishing the picture, which
 needs no refresh timing (a Mac's display gives none, so the older "blank to
-shown" line does not appear). In a scripted race: 12.5 ms on average and 119 ms at
-worst with three swapchain images, 10.9 and 48 with two (one run each, a busy
-Mac: a rough figure). `PS2HOST_VIF1_BEHIND=1` lets VIF1's worker lag the game by
+shown" line does not appear). `PS2HOST_VIF1_BEHIND=1` lets VIF1's worker lag the game by
 one frame, not two; it showed no gain on that metric, which starts after the
 frame's end, and is off.
 
