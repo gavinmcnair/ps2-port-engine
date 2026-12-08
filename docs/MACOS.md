@@ -146,6 +146,13 @@ interleaved pair of the `race` run, ThinLTO took about 9% less wall time and 3%
 less CPU than a build with neither; play-testing the profile-guided build felt
 smoother still.
 
+### The native renderer: off here until chosen
+
+The native renderer (docs/NATIVE_RENDERER.md) is on by default elsewhere and off on macOS. On an M1 Max it draws
+the same pictures (Burnout 3's race and eliminator runs), but the race takes about 128 s against 76 s: the VU1's
+share falls from 14% to 5% of the run, while the GPU, already the limit, is busy 122 s instead of 68 s. To turn it
+on: the port's NATIVE RENDERER setting (`native_renderer=on`), or `PS2HOST_NATIVE_DRAW=1`.
+
 ## An app: `macos.py app`
 
 `<game>/build/macos/<Title>.app`, double-clickable, 80 MB or so: the program,
