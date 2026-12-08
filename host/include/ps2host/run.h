@@ -240,6 +240,13 @@ void SetGsNativeDraws(bool on);
 /* The player's NATIVE RENDERER (PC SETTINGS; the setting native_renderer, on by default): native draws on where
    the renderer draws meshes, now (PS2HOST_NATIVE_DRAW=0 off whatever it says). */
 void ApplyNativeRendererSetting();
+/* The setting native_renderer where the player has not chosen. Off on Apple: the native draws are untested on its
+   GPUs, so they are asked for (the menu, or PS2HOST_NATIVE_DRAW=1). */
+#ifdef __APPLE__
+constexpr bool kNativeRendererDefault = false;
+#else
+constexpr bool kNativeRendererDefault = true;
+#endif
 /* The native draws' enhancements (ps2gpu::SetMeshEnhancements: 1 lit per pixel, 2 precise places): always,
    with the native renderer - but a scripted run on its virtual clock draws the GS's picture to the pixel (its
    recorded pictures; PS2HOST_ENHANCE=<bits> a test's, either way). NativeEnhancements: their bits for a draw

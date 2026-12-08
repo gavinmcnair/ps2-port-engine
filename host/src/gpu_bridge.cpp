@@ -3629,7 +3629,9 @@ bool ShownPicture(std::vector<u32>* pixels, u32* width, u32* height) {
 
 void ApplyNativeRendererSetting() {
     const char* native = std::getenv("PS2HOST_NATIVE_DRAW");
-    SetGsNativeDraws(g_meshes_drawn && !(native && std::string(native) == "0") && SettingOn("native_renderer", true));
+    // (PS2HOST_NATIVE_DRAW=0 or 1 goes before the setting)
+    SetGsNativeDraws(g_meshes_drawn && (native ? std::string(native) != "0"
+                                               : SettingOn("native_renderer", kNativeRendererDefault)));
 }
 
 bool g_enhance_forced = false;           // (PS2HOST_ENHANCE: a test's, on the virtual clock too)
